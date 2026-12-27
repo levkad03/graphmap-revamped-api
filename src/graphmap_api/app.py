@@ -1,0 +1,42 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+import httpx
+from advanced_alchemy.extensions.litestar import (
+    AsyncSessionConfig,
+    SQLAlchemyAsyncConfig,
+    SQLAlchemyPlugin,
+)
+from litestar import Litestar
+from litestar.datastructures import State
+from litestar.di import Provide
+
+from graphmap_api.config import load_settings
+from graphmap_api.health import health
+
+settings = load_settings()
+
+db_config = SQLAlchemyAsyncConfig(
+    connection_string=settings.database_url,
+    session_config=AsyncSessionConfig(expire_on_commit=False),
+)
+
+
+@asynccontextmanager
+async def core_client(app: Litestar) -> AsyncGenerator[None]:
+    # One HTTP client for the whole app: keeps connections to the core open
+    async with httpx.AsyncClient(base_url=settings.core_url) as client:
+        app.state.core = client
+        yield
+
+
+def provide_core(state: State) -> httpx.AsyncClient:
+    return state.core
+
+
+app = Litestar(
+    route_handlers=[health],
+    plugins=[SQLAlchemyPlugin(config=db_config)],
+    lifespan=[core_client],
+    dependencies={"core": Provide(provide_core, sync_to_thread=False)},
+)
