@@ -13,12 +13,14 @@ from litestar.di import Provide
 
 from graphmap_api.config import load_settings
 from graphmap_api.health import health
+from graphmap_api.threats import ThreatController
 
 settings = load_settings()
 
 db_config = SQLAlchemyAsyncConfig(
     connection_string=settings.database_url,
     session_config=AsyncSessionConfig(expire_on_commit=False),
+    before_send_handler="autocommit",
 )
 
 
@@ -35,7 +37,7 @@ def provide_core(state: State) -> httpx.AsyncClient:
 
 
 app = Litestar(
-    route_handlers=[health],
+    route_handlers=[health, ThreatController],
     plugins=[SQLAlchemyPlugin(config=db_config)],
     lifespan=[core_client],
     dependencies={"core": Provide(provide_core, sync_to_thread=False)},
