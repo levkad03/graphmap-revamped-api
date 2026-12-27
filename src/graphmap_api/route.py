@@ -1,4 +1,4 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
 import msgspec
@@ -6,6 +6,7 @@ from litestar import Response, post
 from litestar.di import Provide
 from litestar.status_codes import HTTP_503_SERVICE_UNAVAILABLE
 
+from graphmap_api.errors import error_response
 from graphmap_api.threats import Lat, Lon, Polygon, ThreatService, provide_threat_service
 
 
@@ -21,7 +22,7 @@ async def route(
     data: RouteRequest,
     threat_service: ThreatService,
     core: httpx.AsyncClient,
-) -> Response[bytes]:
+) -> Response[Any]:
     stored = [t.polygon for t in await threat_service.list()]
     body = {
         "points": data.points,
@@ -32,12 +33,8 @@ async def route(
     try:
         r = await core.post("/route", json=body, timeout=10)
     except httpx.HTTPError:
-        return Response(
-            msgspec.json.encode(
-                {"error": "core_unavailable", "message": "Routing service is not reachable"}
-            ),
-            status_code=HTTP_503_SERVICE_UNAVAILABLE,
-            media_type="application/json",
+        return error_response(
+            "core_unavailable", "Routing service is not reachable", HTTP_503_SERVICE_UNAVAILABLE
         )
 
     # Pass the core's answer through as is: route or { error, message }
