@@ -21,6 +21,8 @@ dev = ["pytest>=9.2.0", "ruff>=0.17.8"]
 
 [tool.ruff]
 line-length = 100
+# Alembic generates these files: don't lint or format them
+extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "BLE"]
