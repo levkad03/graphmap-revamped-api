@@ -55,6 +55,6 @@ class ThreatController(Controller):
         threat = await threat_service.create(msgspec.structs.asdict(data))
         return threat_service.to_schema(threat, schema_type=ThreatRead)
 
-    @delete("/threat_id:uuid")
+    @delete("/{threat_id:uuid}")
     async def delete_threat(self, threat_service: ThreatService, threat_id: UUID) -> None:
         await threat_service.delete(threat_id)
